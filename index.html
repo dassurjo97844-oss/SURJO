@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SURJO X STORE – Free Fire Tournament</title>
+<style>
+:root{--bg:#000;--sf:#141114;--sf2:#1d171b;--bd:#33232a;--red:#e5192f;--red2:#ff4d5e;--tx:#f4eef0;--mu:#9d8c92;--ok:#2fbf71;--wr:#f5a524}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.45 "Trebuchet MS","Segoe UI",system-ui,sans-serif;min-height:100vh;padding-bottom:76px}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;background:var(--sf2);border:1px solid var(--bd);border-radius:8px;padding:11px 12px;margin:5px 0 10px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--red2);outline-offset:1px}
+.btn{background:var(--red);border:0;border-radius:8px;padding:11px 16px;font-weight:700;cursor:pointer}
+.btn.g{background:var(--sf2);border:1px solid var(--bd)}
+.btn.s{padding:6px 10px;font-size:13px}
+.btn.full{width:100%}
+header{position:sticky;top:0;z-index:5;background:#000d;backdrop-filter:blur(8px);border-bottom:2px solid var(--red);padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top,0px));display:flex;justify-content:space-between;align-items:center}
+.brand{font-size:19px;font-weight:900;letter-spacing:.5px}.brand i{color:var(--red);font-style:normal}
+.brand small{display:block;font-size:11px;font-weight:400;color:var(--mu);letter-spacing:1.5px}
+.coin{background:var(--sf2);border:1px solid var(--red);border-radius:20px;padding:5px 12px;font-weight:800}
+main{max-width:720px;margin:0 auto;padding:14px}
+h2{font-size:18px;margin:16px 0 10px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.mu{color:var(--mu);font-size:13px}
+.tag{display:inline-block;border-radius:5px;padding:2px 8px;font-size:12px;font-weight:700;background:var(--sf2)}
+.tag.live{background:var(--red)}.tag.up{color:var(--wr)}.tag.done{color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.cat{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:16px 8px;text-align:center;cursor:pointer;font-weight:700}
+.cat:hover,.cat.on{border-color:var(--red);background:var(--sf2)}
+.cat b{display:block;font-size:26px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px}
+.chip{flex:none;border:1px solid var(--bd);background:var(--sf);border-radius:20px;padding:6px 14px;cursor:pointer}
+.chip.on{background:var(--red);border-color:var(--red)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stats div{background:var(--sf2);border-radius:10px;padding:12px 4px}.stats b{display:block;font-size:22px;color:var(--red2)}
+nav{position:fixed;bottom:0;left:0;right:0;background:#000;border-top:2px solid var(--red);display:flex;padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav button{flex:1;background:none;border:0;padding:9px 2px;font-size:11px;color:var(--mu);cursor:pointer}
+nav button span{display:block;font-size:19px}nav button.on{color:var(--red2)}
+.auth{max-width:380px;margin:8vh auto;padding:20px}
+.auth h1{font-size:28px;font-weight:900}.auth h1 i{color:var(--red);font-style:normal}
+.bar{height:6px;background:var(--sf2);border-radius:4px;overflow:hidden;margin:8px 0}.bar div{height:100%;background:var(--red)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--red);padding:10px 18px;border-radius:8px;z-index:9;font-weight:700;max-width:90%}
+.sec{border-left:3px solid var(--red);padding-left:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:7px 4px;border-bottom:1px solid var(--bd)}
+.link{color:var(--red2);cursor:pointer;text-decoration:underline}
+@media (prefers-reduced-motion:no-preference){.card{transition:border-color .15s}.card:hover{border-color:var(--red)}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const ADMIN_EMAIL="dassurjo97844@gmail.com";
+const CATS=[["solo","👤","Solo"],["duo","👥","Duo"],["squad","⚔️","Squad"],["cs","🔥","Clash Squad"],["custom","🏆","Custom Room"]];
+const catName=k=>(CATS.find(c=>c[0]===k)||[])[2]||k;
+let db,me=null,view="home",flt={cat:"all",st:"all"},adminTab="tours",openT=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const now=()=>new Date().toLocaleString();
+
+function load(){
+  try{db=JSON.parse(localStorage.getItem("sxs_db"))}catch(e){}
+  if(!db){db={users:[],tours:[],tx:[],notes:[],cfg:{name:"SURJO X STORE",tag:"Play • Compete • Win",tg:"https://t.me/",wa:"",ann:"Welcome to SURJO X STORE! Demo coins only."}};
+    const d=Date.now();
+    [["Solo Rush #1","solo",50,10,48,"Bermuda",2],["Duo Showdown","duo",100,20,24,"Purgatory",5],["Squad War","squad",200,40,48,"Kalahari",26],["Clash Squad Cup","cs",80,15,16,"Alpine",50],["Custom Room Special","custom",150,25,30,"Bermuda",0.1]]
+    .forEach(t=>db.tours.push({id:uid(),name:t[0],cat:t[1],prize:t[2],fee:t[3],max:t[4],map:t[5],at:new Date(d+t[6]*36e5).toISOString().slice(0,16),room:"",pass:"",rules:"1. No hacks or teaming.\n2. Join room 10 minutes early.\n3. Admin decision is final.",status:"upcoming",players:[],result:""}));
+    save()}
+  try{const s=localStorage.getItem("sxs_me");me=s?db.users.find(u=>u.id===s):null}catch(e){}
+}
+function save(){try{localStorage.setItem("sxs_db",JSON.stringify(db))}catch(e){}}
+function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
+function note(msg,to){db.notes.unshift({id:uid(),msg,to:to||"all",at:now()})}
+const isAdmin=()=>me&&me.email===ADMIN_EMAIL;
+
+/* ---------- auth ---------- */
+function authView(mode){
+  const reg=mode==="reg",forgot=mode==="forgot";
+  $("#app").innerHTML=`<div class="auth"><h1>👑 ${esc(db.cfg.name).replace(" X "," <i>X</i> ")}</h1><p class="mu" style="margin:4px 0 20px">${esc(db.cfg.tag)}</p>
+  <div class="card">
+  ${reg?`<label>Player name</label><input id="a_n" autocomplete="nickname"><label>Free Fire UID</label><input id="a_u" inputmode="numeric">`:""}
+  <label>Email</label><input id="a_e" type="email" autocomplete="email">
+  ${forgot?`<label>New password</label><input id="a_p" type="password" autocomplete="new-password">`:`<label>Password</label><input id="a_p" type="password" autocomplete="${reg?"new":"current"}-password">`}
+  <button class="btn full" onclick="${reg?"doReg()":forgot?"doReset()":"doLogin()"}">${reg?"Create account":forgot?"Reset password":"Log in"}</button>
+  <p class="mu" style="margin-top:14px;text-align:center">${reg?`Have an account? <span class="link" onclick="authView()">Log in</span>`:`New here? <span class="link" onclick="authView('reg')">Create account</span> · <span class="link" onclick="authView('forgot')">Forgot password</span>`}</p></div></div>`;
+}
+const val=id=>($("#"+id)||{value:""}).value.trim();
+function doReg(){
+  const n=val("a_n"),u=val("a_u"),e=val("a_e").toLowerCase(),p=val("a_p");
+  if(!n||!/^\d{5,12}$/.test(u))return toast("Enter a name and a valid Free Fire UID");
+  if(!/^\S+@\S+\.\S+$/.test(e))return toast("Enter a valid email");
+  if(p.length<6)return toast("Password needs 6+ characters");
+  if(db.users.some(x=>x.email===e))return toast("This email is already registered");
+  const user={id:uid(),name:n,ff:u,email:e,pw:p,coins:e===ADMIN_EMAIL?1000:100,banned:false,black:false,warns:0,wins:0,hist:[],joined:now()};
+  db.users.push(user);note("Welcome "+n+"! 100 demo coins added.",user.id);save();setMe(user)}
+function doLogin(){
+  const u=db.users.find(x=>x.email===val("a_e").toLowerCase()&&x.pw===val("a_p"));
+  if(!u)return toast("Wrong email or password");
+  if(u.banned)return toast("Your account is banned");
+  setMe(u)}
+function doReset(){
+  const u=db.users.find(x=>x.email===val("a_e").toLowerCase());
+  if(!u)return toast("No account with this email");
+  if(val("a_p").length<6)return toast("Password needs 6+ characters");
+  u.pw=val("a_p");save();toast("Password updated");authView()}
+function setMe(u){me=u;try{localStorage.setItem("sxs_me",u.id)}catch(e){}view="home";render()}
+function logout(){me=null;try{localStorage.removeItem("sxs_me")}catch(e){}authView()}
+
+/* ---------- shell ---------- */
+function render(){
+  if(!me)return authView();
+  me=db.users.find(u=>u.id===me.id)||me;
+  const tabs=[["home","🏠","Home"],["tours","🎯","Matches"],["wallet","💰","Wallet"],["profile","👤","Profile"],["alerts","📢","Alerts"],["help","💬","Support"]];
+  if(isAdmin())tabs.push(["admin","🛠️","Admin"]);
+  $("#app").innerHTML=`<header><div class="brand">👑 ${esc(db.cfg.name)}<small>${esc(db.cfg.tag)}</small></div><div class="coin">💎 ${me.coins}</div></header>
+  <main>${({home,tours,wallet,profile,alerts,help,admin})[view]()}</main>
+  <nav>${tabs.map(t=>`<button class="${view===t[0]?"on":""}" onclick="go('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join("")}</nav>`;
+  scrollTo(0,0)}
+function go(v){view=v;openT=null;render()}
+
+/* ---------- user views ---------- */
+function tCard(t){
+  const j=t.players.includes(me.id);
+  return `<div class="card"><div class="row"><b>${esc(t.name)}</b><span class="tag ${t.status==="live"?"live":t.status==="done"?"done":"up"}">${t.status==="live"?"🔥 LIVE":t.status==="done"?"Completed":"Upcoming"}</span></div>
+  <p class="mu">${catName(t.cat)} · ${esc(t.map)} · ${esc(t.at.replace("T"," "))}</p>
+  <div class="row" style="margin:8px 0"><span>💎 Prize ${t.prize}</span><span>🎟️ Entry ${t.fee}</span><span>👥 ${t.players.length}/${t.max}</span></div>
+  <div class="bar"><div style="width:${Math.min(100,t.players.length/t.max*100)}%"></div></div>
+  <div class="row"><button class="btn g s" onclick="openT='${t.id}';render()">Details</button>${t.status==="done"?"":j?`<span class="tag done">✔ Joined</span>`:`<button class="btn s" onclick="joinT('${t.id}')">Join for ${t.fee}</button>`}</div></div>`}
+function home(){
+  const c=db.tours,live=c.filter(t=>t.status==="live"),up=c.filter(t=>t.status==="upcoming");
+  return `<div class="card sec"><b>📣 Announcement</b><p>${esc(db.cfg.ann)}</p></div>
+  <h2>Tournament categories</h2><div class="grid">${CATS.map(k=>`<div class="cat" onclick="flt.cat='${k[0]}';flt.st='all';go('tours')"><b>${k[1]}</b>${k[2]}</div>`).join("")}</div>
+  <h2>🔥 Live now</h2>${live.map(tCard).join("")||`<p class="mu">No live match right now.</p>`}
+  <h2>🏆 Upcoming</h2>${up.slice(0,3).map(tCard).join("")||`<p class="mu">No upcoming match yet.</p>`}`}
+function tours(){
+  if(openT){const t=db.tours.find(x=>x.id===openT);if(t)return detail(t)}
+  const L=db.tours.filter(t=>(flt.cat==="all"||t.cat===flt.cat)&&(flt.st==="all"||t.status===flt.st));
+  const chip=(k,v,l,cur)=>`<div class="chip ${cur===v?"on":""}" onclick="flt.${k}='${v}';render()">${l}</div>`;
+  return `<h2>🎯 All tournaments</h2><div class="chips">${chip("cat","all","All",flt.cat)}${CATS.map(c=>chip("cat",c[0],c[2],flt.cat)).join("")}</div>
+  <div class="chips">${chip("st","all","All",flt.st)}${chip("st","upcoming","Upcoming",flt.st)}${chip("st","live","🔥 Live",flt.st)}${chip("st","done","🥇 Completed",flt.st)}</div>
+  ${L.map(tCard).join("")||`<p class="mu">No tournaments in this filter.</p>`}`}
+function detail(t){
+  const j=t.players.includes(me.id);
+  return `<button class="btn g s" onclick="openT=null;render()">← Back</button><h2>${esc(t.name)}</h2><div class="card">
+  <table><tr><th>Category</th><td>${catName(t.cat)}</td></tr><tr><th>Prize pool</th><td>💎 ${t.prize} coins</td></tr><tr><th>Entry fee</th><td>🎟️ ${t.fee} coins</td></tr><tr><th>Players</th><td>${t.players.length}/${t.max}</td></tr><tr><th>Date &amp; time</th><td>${esc(t.at.replace("T"," "))}</td></tr><tr><th>Map</th><td>${esc(t.map)}</td></tr>
+  <tr><th>Room ID / Pass</th><td>${j&&t.room?`<b>${esc(t.room)}</b> / <b>${esc(t.pass)}</b>`:j?"Will be shared before the match":"🔒 Join to see"}</td></tr></table></div>
+  <div class="card"><b>📋 Rules</b><p style="white-space:pre-line;margin-top:6px">${esc(t.rules)}</p></div>
+  ${t.result?`<div class="card sec"><b>🥇 Result</b><p>${esc(t.result)}</p></div>`:""}
+  ${t.status!=="done"&&!j?`<button class="btn full" onclick="joinT('${t.id}')">Join for ${t.fee} coins</button>`:""}`}
+function joinT(id){
+  const t=db.tours.find(x=>x.id===id);
+  if(me.banned||me.black)return toast("Your account cannot join matches");
+  if(t.players.includes(me.id))return toast("Already joined");
+  if(t.players.length>=t.max)return toast("Tournament is full");
+  if(me.coins<t.fee)return toast("Not enough coins – add coins in Wallet");
+  me.coins-=t.fee;t.players.push(me.id);me.hist.push({t:t.name,at:now()});
+  db.tx.unshift({id:uid(),u:me.id,type:"entry",amt:-t.fee,st:"done",at:now(),n:t.name});
+  save();toast("Joined "+t.name);render()}
+function wallet(){
+  const mine=db.tx.filter(x=>x.u===me.id);
+  return `<div class="card"><p class="mu">Available balance (demo coins, 1 coin = 1 point)</p><h1 style="color:var(--red2)">💎 ${me.coins}</h1></div>
+  <div class="card"><b>➕ Add / 💸 Withdraw request</b><input id="w_a" type="number" min="1" placeholder="Amount in coins"><div class="row"><button class="btn" onclick="wreq('deposit')">Request add</button><button class="btn g" onclick="wreq('withdraw')">Request withdraw</button></div>
+  <p class="mu" style="margin-top:8px">Requests are approved by admin. Demo coins have no cash value.</p></div>
+  <div class="card"><b>🎁 Promo code</b><div class="row" style="flex-wrap:nowrap"><input id="w_p" placeholder="Enter code (try SURJO50)" style="margin:6px 0"><button class="btn" onclick="promo()">Apply</button></div></div>
+  <h2>📜 Transaction history</h2>${mine.map(x=>`<div class="card row"><div><b>${esc(x.type)}</b><p class="mu">${esc(x.n||"")} ${esc(x.at)}</p></div><div style="text-align:right"><b style="color:${x.amt>0?"var(--ok)":"var(--red2)"}">${x.amt>0?"+":""}${x.amt}</b><p class="mu">${x.st}</p></div></div>`).join("")||`<p class="mu">No transactions yet.</p>`}`}
+function wreq(type){
+  const a=parseInt(val("w_a"),10);
+  if(!(a>0))return toast("Enter a valid amount");
+  if(type==="withdraw"&&a>me.coins)return toast("Not enough coins");
+  db.tx.unshift({id:uid(),u:me.id,type,amt:type==="deposit"?a:-a,st:"pending",at:now()});save();toast("Request sent to admin");render()}
+function promo(){
+  const c=val("w_p").toUpperCase();
+  if(c!=="SURJO50")return toast("Invalid code");
+  if(db.tx.some(x=>x.u===me.id&&x.type==="promo"))return toast("Code already used");
+  me.coins+=50;db.tx.unshift({id:uid(),u:me.id,type:"promo",amt:50,st:"done",at:now(),n:c});save();toast("+50 coins");render()}
+function profile(){
+  return `<div class="card"><h2 style="margin:0">🎮 ${esc(me.name)}</h2><p class="mu">UID ${esc(me.ff)} · ${esc(me.email)}</p></div>
+  <div class="stats"><div><b>${me.hist.length}</b>Matches</div><div><b>${me.wins}</b>Wins</div><div><b>${db.tx.filter(x=>x.u===me.id&&x.type==="prize").reduce((s,x)=>s+x.amt,0)}</b>Won coins</div></div>
+  <h2>📊 Match history</h2>${me.hist.map(h=>`<div class="card row"><b>${esc(h.t)}</b><span class="mu">${esc(h.at)}</span></div>`).join("")||`<p class="mu">No matches played yet.</p>`}
+  <h2>💰 Winning history</h2>${db.tx.filter(x=>x.u===me.id&&x.type==="prize").map(x=>`<div class="card row"><span>${esc(x.n)}</span><b style="color:var(--ok)">+${x.amt}</b></div>`).join("")||`<p class="mu">No wins yet.</p>`}
+  <button class="btn g full" style="margin-top:10px" onclick="logout()">Log out</button>`}
+function alerts(){
+  const L=db.notes.filter(n=>n.to==="all"||n.to===me.id);
+  return `<h2>📢 Notifications</h2>${L.map(n=>`<div class="card sec"><p>${esc(n.msg)}</p><p class="mu">${esc(n.at)}</p></div>`).join("")||`<p class="mu">Nothing new.</p>`}`}
+function help(){
+  const lk=(u,l)=>u&&u.length>8?`<a class="btn" style="display:block;text-decoration:none;text-align:center;margin-bottom:8px" href="${esc(u)}" target="_blank" rel="noopener">${l}</a>`:"";
+  return `<h2>💬 Customer support</h2>${lk(db.cfg.tg,"📱 Telegram support")}${lk(db.cfg.wa,"📩 WhatsApp support")}
+  <div class="card"><b>📩 Contact support</b><textarea id="h_m" rows="3" placeholder="Describe your problem"></textarea><button class="btn" onclick="sendHelp()">Send to admin</button></div>
+  <div class="card"><b>❓ Help center</b><p class="mu" style="margin-top:6px">1. Create account with your Free Fire UID.<br>2. Join a match with coins.<br>3. Room ID &amp; password appear in match details after you join.<br>4. Winners get coins after admin posts results.</p></div>
+  <div class="card"><b>🔒 Privacy policy</b><p class="mu">We store your name, UID and email only to run tournaments. We never ask for your game password.</p></div>
+  <div class="card"><b>📜 Terms &amp; conditions</b><p class="mu">Demo coins have no cash value. Cheating or abuse means ban. Admin decisions are final.</p></div>`}
+function sendHelp(){
+  const m=val("h_m");if(!m)return toast("Write a message");
+  note("Support from "+me.name+" ("+me.email+"): "+m,"admin");save();toast("Sent");render()}
+
+/* ---------- admin ---------- */
+function admin(){
+  if(!isAdmin())return "";
+  const T=[["tours","Tournaments"],["users","Players"],["pay","Payments"],["send","Notify"],["set","Settings"]];
+  return `<h2>🛠️ Admin panel</h2><div class="chips">${T.map(t=>`<div class="chip ${adminTab===t[0]?"on":""}" onclick="adminTab='${t[0]}';render()">${t[1]}</div>`).join("")}</div>`+
+  ({tours:aTours,users:aUsers,pay:aPay,send:aSend,set:aSet})[adminTab]()}
+function aTours(){
+  return `<div class="card"><b>➕ Create tournament</b>
+  <input id="t_n" placeholder="Tournament name"><select id="t_c">${CATS.map(c=>`<option value="${c[0]}">${c[2]}</option>`).join("")}</select>
+  <div class="row" style="flex-wrap:nowrap"><input id="t_p" type="number" placeholder="Prize"><input id="t_f" type="number" placeholder="Entry fee"><input id="t_x" type="number" placeholder="Max players"></div>
+  <input id="t_m" placeholder="Map"><input id="t_d" type="datetime-local"><textarea id="t_r" rows="3" placeholder="Rules"></textarea>
+  <button class="btn full" onclick="addT()">Create tournament</button></div>
+  ${db.tours.map(t=>`<div class="card"><b>${esc(t.name)}</b> <span class="tag">${t.status}</span><p class="mu">${t.players.length}/${t.max} players · prize ${t.prize}</p>
+  <div class="row" style="flex-wrap:nowrap"><input id="r_${t.id}" placeholder="Room ID" value="${esc(t.room)}"><input id="p_${t.id}" placeholder="Password" value="${esc(t.pass)}"></div>
+  <div class="row"><button class="btn s g" onclick="saveRoom('${t.id}')">Save room</button><button class="btn s g" onclick="setSt('${t.id}','live')">Go live</button><button class="btn s g" onclick="setSt('${t.id}','upcoming')">Upcoming</button><button class="btn s g" onclick="delT('${t.id}')">Delete</button></div>
+  ${t.status!=="done"?`<select id="w_${t.id}"><option value="">Pick winner</option>${t.players.map(i=>{const u=db.users.find(x=>x.id===i);return u?`<option value="${u.id}">${esc(u.name)} (${esc(u.ff)})</option>`:""}).join("")}</select><button class="btn s full" onclick="finish('${t.id}')">Post result &amp; pay prize</button>`:`<p class="mu">${esc(t.result)}</p>`}</div>`).join("")}`}
+function addT(){
+  const n=val("t_n");if(!n)return toast("Enter a name");
+  db.tours.unshift({id:uid(),name:n,cat:$("#t_c").value,prize:+val("t_p")||0,fee:+val("t_f")||0,max:+val("t_x")||48,map:val("t_m")||"Bermuda",at:val("t_d")||new Date().toISOString().slice(0,16),room:"",pass:"",rules:val("t_r")||"Play fair.",status:"upcoming",players:[],result:""});
+  note("🔥 New tournament: "+n);save();toast("Created");render()}
+function saveRoom(id){const t=db.tours.find(x=>x.id===id);t.room=val("r_"+id);t.pass=val("p_"+id);note("🔐 Room details added for "+t.name);save();toast("Saved");render()}
+function setSt(id,s){db.tours.find(x=>x.id===id).status=s;save();render()}
+function delT(id){if(!confirm("Delete this tournament?"))return;db.tours=db.tours.filter(x=>x.id!==id);save();render()}
+function finish(id){
+  const t=db.tours.find(x=>x.id===id),w=db.users.find(u=>u.id===$("#w_"+id).value);
+  if(!w)return toast("Pick a winner");
+  w.coins+=t.prize;w.wins++;t.status="done";t.result="Winner: "+w.name+" – "+t.prize+" coins";
+  db.tx.unshift({id:uid(),u:w.id,type:"prize",amt:t.prize,st:"done",at:now(),n:t.name});
+  note("🏆 "+t.result+" ("+t.name+")");save();toast("Result posted");render()}
+function aUsers(){
+  return db.users.map(u=>`<div class="card"><div class="row"><b>${esc(u.name)}</b><span class="mu">💎 ${u.coins}</span></div><p class="mu">${esc(u.email)} · UID ${esc(u.ff)} ${u.banned?"· BANNED":""}${u.black?" · BLACKLISTED":""} · warns ${u.warns}</p>
+  <div class="row" style="margin-top:8px"><input id="c_${u.id}" type="number" placeholder="Coins" style="width:90px;margin:0"><button class="btn s g" onclick="coin('${u.id}',1)">+ Add</button><button class="btn s g" onclick="coin('${u.id}',-1)">− Deduct</button></div>
+  <div class="row" style="margin-top:8px"><button class="btn s g" onclick="uact('${u.id}','ban')">${u.banned?"Unban":"Ban"}</button><button class="btn s g" onclick="uact('${u.id}','black')">${u.black?"Unlist":"Blacklist"}</button><button class="btn s g" onclick="uact('${u.id}','warn')">Warn</button><button class="btn s g" onclick="uact('${u.id}','pw')">Reset pw</button>${u.email!==ADMIN_EMAIL?`<button class="btn s g" onclick="uact('${u.id}','del')">Delete</button>`:""}</div></div>`).join("")||`<p class="mu">No players yet.</p>`}
+function coin(id,s){const u=db.users.find(x=>x.id===id),a=parseInt(val("c_"+id),10);if(!(a>0))return toast("Enter coins");u.coins=Math.max(0,u.coins+s*a);db.tx.unshift({id:uid(),u:id,type:s>0?"admin add":"admin deduct",amt:s*a,st:"done",at:now()});save();render()}
+function uact(id,a){
+  const u=db.users.find(x=>x.id===id);
+  if(a==="ban")u.banned=!u.banned;
+  if(a==="black")u.black=!u.black;
+  if(a==="warn"){u.warns++;note("⚠️ Warning from admin: follow the rules.",id)}
+  if(a==="pw"){u.pw="reset123";toast("Password is now reset123")}
+  if(a==="del"){if(!confirm("Delete this player?"))return;db.users=db.users.filter(x=>x.id!==id)}
+  save();render()}
+function aPay(){
+  const P=db.tx.filter(x=>x.st==="pending");
+  return `<b>Pending requests</b>${P.map(x=>{const u=db.users.find(y=>y.id===x.u)||{name:"?"};return `<div class="card row"><div><b>${esc(u.name)}</b><p class="mu">${x.type} ${Math.abs(x.amt)} coins · ${esc(x.at)}</p></div><div><button class="btn s" onclick="payAct('${x.id}',1)">Approve</button> <button class="btn s g" onclick="payAct('${x.id}',0)">Reject</button></div></div>`}).join("")||`<p class="mu" style="margin-top:8px">No pending requests.</p>`}`}
+function payAct(id,ok){
+  const x=db.tx.find(t=>t.id===id),u=db.users.find(y=>y.id===x.u);
+  if(ok){if(x.type==="withdraw"){if(u.coins<-x.amt)return toast("User has too few coins");u.coins+=x.amt}else u.coins+=x.amt;x.st="approved"}else x.st="rejected";
+  note("Your "+x.type+" request was "+x.st+".",u.id);save();render()}
+function aSend(){return `<div class="card"><b>📢 Send notification</b><textarea id="n_m" rows="3" placeholder="Message to all players"></textarea><button class="btn" onclick="sendN()">Send to all</button></div>
+  <b>Support inbox</b>${db.notes.filter(n=>n.to==="admin").map(n=>`<div class="card"><p>${esc(n.msg)}</p><p class="mu">${esc(n.at)}</p></div>`).join("")||`<p class="mu">No messages.</p>`}`}
+function sendN(){const m=val("n_m");if(!m)return toast("Write a message");note("📣 "+m);save();toast("Sent");render()}
+function aSet(){const c=db.cfg;
+  return `<div class="card"><b>⚙️ App settings</b><label class="mu">App name</label><input id="s_n" value="${esc(c.name)}"><label class="mu">Tagline</label><input id="s_t" value="${esc(c.tag)}"><label class="mu">Announcement</label><textarea id="s_a" rows="2">${esc(c.ann)}</textarea><label class="mu">Telegram link</label><input id="s_tg" value="${esc(c.tg)}"><label class="mu">WhatsApp link</label><input id="s_wa" value="${esc(c.wa)}"><button class="btn" onclick="saveCfg()">Save settings</button></div>`}
+function saveCfg(){const c=db.cfg;c.name=val("s_n")||c.name;c.tag=val("s_t");c.ann=val("s_a");c.tg=val("s_tg");c.wa=val("s_wa");save();toast("Saved");render()}
+
+load();render();
+</script>
+</body>
+</html>
